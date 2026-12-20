@@ -3620,6 +3620,17 @@ fn test_aplosec1() {
 }
 
 #[test]
+fn test_aplosec2() {
+    test_html(
+        br#"<table><tr><td colspan=18446744073709551615>a</td><td colspan=2>b</td></tr></table>"#,
+        r#"─┬─
+a│b
+─┴─
+"#,
+        10);
+}
+
+#[test]
 #[cfg(feature = "xml")]
 fn test_xml1() {
     use crate::config::XmlMode;

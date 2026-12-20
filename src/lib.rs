@@ -60,6 +60,11 @@ mod macros;
 pub mod css;
 pub mod render;
 
+// We will cap colspan/rowspan to these values.  Real tables are very unlikely to use
+// values this large, and this prevents overflows.
+const MAX_ALLOWED_COLSPAN: usize = 1048576;
+const MAX_ALLOWED_ROWSPAN: usize = 1048576;
+
 /// Extra methods on chars for dealing with special cases with wrapping and whitespace.
 trait WhitespaceExt {
     /// Returns whether this character always takes space. This is true for non-whitespace and
@@ -1463,11 +1468,11 @@ fn td_to_render_tree<'a, T: Write>(
         for attr in attrs.borrow().iter() {
             if &attr.name.local == "colspan" {
                 let v: &str = &attr.value;
-                colspan = v.parse().unwrap_or(1);
+                colspan = v.parse().unwrap_or(1).min(MAX_ALLOWED_COLSPAN);
             }
             if &attr.name.local == "rowspan" {
                 let v: &str = &attr.value;
-                rowspan = v.parse().unwrap_or(1).max(1);
+                rowspan = v.parse().unwrap_or(1).max(1).min(MAX_ALLOWED_ROWSPAN);
             }
         }
     }
