@@ -880,6 +880,28 @@ struct RenderNode {
     style: ComputedStyle,
 }
 
+#[derive(Copy, Clone, Debug)]
+/// The result of checking if a node is empty.
+enum EmptyNodeResult {
+    /// Really empty.
+    Empty,
+    /// Some non-zero whitespace
+    Whitespace,
+    /// Some other content
+    Other,
+}
+
+impl EmptyNodeResult {
+    fn combine(self, other: Self) -> Self {
+        use EmptyNodeResult::*;
+        match (self, other) {
+            (Other, _) | (_, Other) => Other,
+            (Whitespace, _) | (_, Whitespace) => Whitespace,
+            _ => Empty,
+        }
+    }
+}
+
 impl RenderNode {
     /// Create a node from the RenderNodeInfo.
     fn new(info: RenderNodeInfo) -> RenderNode {
@@ -1030,14 +1052,19 @@ impl RenderNode {
     /// Return true if this node is definitely empty.  This is used to quickly
     /// remove e.g. links with no anchor text in most cases, but can't recurse
     /// and look more deeply.
-    fn is_shallow_empty(&self) -> bool {
+    fn is_shallow_empty(&self) -> EmptyNodeResult {
         use RenderNodeInfo::*;
 
         // Otherwise, make an estimate.
-        match self.info {
+        let result = match self.info {
             Text(ref t) | Img(_, ref t) | Svg(ref t) => {
-                let len = t.trim().len();
-                len == 0
+                if t.len() == 0 {
+                    EmptyNodeResult::Empty
+                } else if t.trim().len() == 0 {
+                    EmptyNodeResult::Whitespace
+                } else {
+                    EmptyNodeResult::Other
+                }
             }
 
             Container(ref v)
@@ -1055,13 +1082,14 @@ impl RenderNode {
             | Dd(ref v)
             | Ul(ref v)
             | Ol(_, ref v)
-            | Sup(ref v) => v.is_empty(),
-            Header(_level, ref v) => v.is_empty(),
-            Break => true,
-            Table(ref _t) => false,
-            TableRow(..) | TableBody(_) | TableCell(_) => false,
-            FragStart(_) => true,
-        }
+            | Header(_, ref v)
+            | Sup(ref v) => if v.is_empty() { EmptyNodeResult::Empty } else { EmptyNodeResult::Other },
+            Break => EmptyNodeResult::Empty,
+            Table(..) |
+            TableRow(..) | TableBody(_) | TableCell(_) => EmptyNodeResult::Other,
+            FragStart(_) => EmptyNodeResult::Other,
+        };
+        result
     }
 
     fn write_container(
@@ -2090,10 +2118,10 @@ fn process_dom_node<T: Write>(
                         cons: if let Some(href) = target {
                             let href: String = href.into();
                             Box::new(move |_, cs: Vec<RenderNode>| {
-                                if cs.iter().any(|c| !c.is_shallow_empty()) {
-                                    Ok(Some(RenderNode::new_styled(Link(href, cs), computed)))
-                                } else {
-                                    Ok(None)
+                                match cs.iter().map(|c| c.is_shallow_empty()).fold(EmptyNodeResult::Empty, EmptyNodeResult::combine) {
+                                    EmptyNodeResult::Empty => Ok(None),
+                                    EmptyNodeResult::Whitespace => Ok(Some(RenderNode::new_styled(Text(" ".into()), computed))),
+                                    EmptyNodeResult::Other => Ok(Some(RenderNode::new_styled(Link(href, cs), computed)))
                                 }
                             })
                         } else {
@@ -3473,6 +3501,12 @@ impl std::fmt::Display for RenderTree {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         writeln!(f, "Render tree:")?;
         self.0.write_self(f, 1)
+    }
+}
+
+impl std::fmt::Display for RenderNode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.write_self(f, 0)
     }
 }
 

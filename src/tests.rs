@@ -3601,7 +3601,8 @@ fn test_issue_285_2() {
 fn test_pr_301() {
     test_html(
         br#"<p>one<a href="https://example.com"> </a>two</p>"#,
-        r"one two",
+        r"one two
+",
         10,
     );
 }
