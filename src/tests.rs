@@ -3631,6 +3631,14 @@ a│b
 }
 
 #[test]
+fn test_aplosec3() {
+    test_html_css(
+        br#"<style>p:nth-child(99999999999){color:red}</style><p>x</p>"#,
+        "x\n",
+        10);
+}
+
+#[test]
 #[cfg(feature = "xml")]
 fn test_xml1() {
     use crate::config::XmlMode;

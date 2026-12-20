@@ -1,13 +1,14 @@
 //! Parsing for the subset of CSS used in html2text.
 
 use std::{borrow::Cow, ops::Deref, str::FromStr};
+use std::num::ParseIntError;
 
 use nom::{
     AsChar, IResult, Parser,
     branch::alt,
     bytes::complete::{tag, take_until},
     character::complete::{self, digit0, digit1},
-    combinator::{fail, map, opt, recognize},
+    combinator::{fail, map, map_res, opt, recognize},
     error::ErrorKind,
     multi::{many0, many1, separated_list0},
 };
@@ -898,7 +899,7 @@ fn parse_nth_child_args(text: &str) -> IResult<&str, SelectorComponent> {
         map(tag("even"), |_| (2, 0)),
         map(tag("odd"), |_| (2, 1)),
         // The case where both a and b are specified
-        map(
+        map_res(
             (
                 opt_sign,
                 opt(digit1),
@@ -909,24 +910,24 @@ fn parse_nth_child_args(text: &str) -> IResult<&str, SelectorComponent> {
             ),
             |(a_sign, a_opt_val, _, _, b_sign, b_val)| {
                 let a =
-                    <i32 as FromStr>::from_str(a_opt_val.unwrap_or("1")).unwrap() * a_sign.val();
-                let b = <i32 as FromStr>::from_str(b_val).unwrap() * b_sign.val();
-                (a, b)
+                    <i32 as FromStr>::from_str(a_opt_val.unwrap_or("1"))? * a_sign.val();
+                let b = <i32 as FromStr>::from_str(b_val)? * b_sign.val();
+                Ok::<_, ParseIntError>((a, b))
             },
         ),
         // Just a
-        map(
+        map_res(
             (opt_sign, opt(digit1), tag("n")),
             |(a_sign, a_opt_val, _)| {
                 let a =
-                    <i32 as FromStr>::from_str(a_opt_val.unwrap_or("1")).unwrap() * a_sign.val();
-                (a, 0)
+                    <i32 as FromStr>::from_str(a_opt_val.unwrap_or("1"))? * a_sign.val();
+                Ok::<_, ParseIntError>((a, 0))
             },
         ),
         // Just b
-        map((opt_sign, digit1), |(b_sign, b_val)| {
-            let b = <i32 as FromStr>::from_str(b_val).unwrap() * b_sign.val();
-            (0, b)
+        map_res((opt_sign, digit1), |(b_sign, b_val)| {
+            let b = <i32 as FromStr>::from_str(b_val)? * b_sign.val();
+            Ok::<_, ParseIntError>((0, b))
         }),
     ))
     .parse(rest)?;
