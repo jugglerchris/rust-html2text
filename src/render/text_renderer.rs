@@ -43,6 +43,28 @@ impl<D: TextDecorator> DerefMut for TextRenderer<D> {
     }
 }
 
+// Urlencode a string in a very simple way.
+fn urlencode(s: &str) -> String {
+    let mut result = String::new();
+    for b in s.as_bytes() {
+        match b {
+            b'a' ..= b'z' |
+            b'A' ..= b'Z' |
+            b'0' ..= b'9' |
+            b'_' | b'-' | b'.' | b'~' | b':' | b'/' => {
+                result.push(*b as char);
+            }
+            _ => {
+                const HEXCHARS: &[u8] = b"0123456789ABCDEF";
+                result.push('%');
+                result.push(HEXCHARS[(b >> 4) as usize] as char);
+                result.push(HEXCHARS[(b & 0xf) as usize] as char);
+            }
+        }
+    }
+    result
+}
+
 impl<D: TextDecorator> TextRenderer<D> {
     /// Construct new stack of renderer
     pub fn new(subrenderer: SubRenderer<D>) -> TextRenderer<D> {
@@ -57,7 +79,7 @@ impl<D: TextDecorator> TextRenderer<D> {
     // impl on SubRenderer
     /// Add link to global link collection
     pub fn start_link(&mut self, target: &str) -> Result<()> {
-        self.links.push(target.to_string());
+        self.links.push(urlencode(target));
         self.subrender.last_mut().unwrap().start_link(target)?;
         Ok(())
     }
@@ -1554,16 +1576,13 @@ impl<D: TextDecorator> SubRenderer<D> {
             let mut pos = 0;
             let mut wrapped_line = TaggedLine::new();
             for ts in line.into_tagged_strings() {
-                // FIXME: should we percent-escape?  This is probably
-                // an invalid URL to start with.
-                let s = ts.s.replace('\n', " ");
                 let tag = vec![ts.tag];
 
-                let width = s.width();
+                let width = ts.s.width();
                 if self.options.wrap_links && pos + width > self.width {
                     // split the string and start a new line
                     let mut buf = String::new();
-                    for c in s.chars() {
+                    for c in ts.s.chars() {
                         let c_width = UnicodeWidthChar::width(c).unwrap_or(0);
                         if pos + c_width > self.width {
                             if !buf.is_empty() {
@@ -1584,7 +1603,7 @@ impl<D: TextDecorator> SubRenderer<D> {
                     wrapped_line.push_str(TaggedString { s: buf, tag });
                 } else {
                     wrapped_line.push_str(TaggedString {
-                        s: s.to_owned(),
+                        s: ts.s.to_owned(),
                         tag,
                     });
                     pos += width;

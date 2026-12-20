@@ -3608,6 +3608,18 @@ fn test_pr_301() {
 }
 
 #[test]
+fn test_aplosec1() {
+    // Reported issue: control characters leak into link footnotes
+    test_html(
+        br#"<a href="x&#x1b;]52;c;Y3VybCBldmlsLnNofHNo&#x07;&#x1b;[2J&#x1b;[H">click</a>"#,
+        r"[click][1]
+
+[1]: x%1B%5D52%3Bc%3BY3VybCBldmlsLnNofHNo%07%1B%5B2J%1B%5BH
+",
+        80);
+}
+
+#[test]
 #[cfg(feature = "xml")]
 fn test_xml1() {
     use crate::config::XmlMode;
