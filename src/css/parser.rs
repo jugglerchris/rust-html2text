@@ -653,7 +653,9 @@ fn parse_ident_like(text: &str) -> IResult<&str, Token<'_>> {
 fn parse_string_token(text: &str) -> IResult<&str, Token<'_>> {
     let mut chars = text.char_indices();
     let mut s = String::new();
-    let end_char = chars.next().unwrap().1;
+    // If chars.next() returns None, use a non-quote character
+    // so that the following test will return an error.
+    let end_char = chars.next().unwrap_or((0, 'x')).1;
     if !(end_char == '"' || end_char == '\'') {
         return fail().parse(text);
     }

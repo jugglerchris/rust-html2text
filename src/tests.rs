@@ -3639,6 +3639,14 @@ fn test_aplosec3() {
 }
 
 #[test]
+fn test_aplosec4() {
+    test_html_css(
+        br#"<style>p[a=</style><p>x</p>"#,
+        "x\n",
+        10);
+}
+
+#[test]
 #[cfg(feature = "xml")]
 fn test_xml1() {
     use crate::config::XmlMode;
