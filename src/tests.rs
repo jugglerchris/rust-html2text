@@ -3598,6 +3598,15 @@ fn test_issue_285_2() {
 }
 
 #[test]
+fn test_pr_301() {
+    test_html(
+        br#"<p>one<a href="https://example.com"> </a>two</p>"#,
+        r"one two",
+        10,
+    );
+}
+
+#[test]
 #[cfg(feature = "xml")]
 fn test_xml1() {
     use crate::config::XmlMode;
