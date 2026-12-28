@@ -1,7 +1,7 @@
 //! Parsing for the subset of CSS used in html2text.
 
-use std::{borrow::Cow, ops::Deref, str::FromStr};
 use std::num::ParseIntError;
+use std::{borrow::Cow, ops::Deref, str::FromStr};
 
 use nom::{
     AsChar, IResult, Parser,
@@ -911,8 +911,7 @@ fn parse_nth_child_args(text: &str) -> IResult<&str, SelectorComponent> {
                 digit1,
             ),
             |(a_sign, a_opt_val, _, _, b_sign, b_val)| {
-                let a =
-                    <i32 as FromStr>::from_str(a_opt_val.unwrap_or("1"))? * a_sign.val();
+                let a = <i32 as FromStr>::from_str(a_opt_val.unwrap_or("1"))? * a_sign.val();
                 let b = <i32 as FromStr>::from_str(b_val)? * b_sign.val();
                 Ok::<_, ParseIntError>((a, b))
             },
@@ -921,8 +920,7 @@ fn parse_nth_child_args(text: &str) -> IResult<&str, SelectorComponent> {
         map_res(
             (opt_sign, opt(digit1), tag("n")),
             |(a_sign, a_opt_val, _)| {
-                let a =
-                    <i32 as FromStr>::from_str(a_opt_val.unwrap_or("1"))? * a_sign.val();
+                let a = <i32 as FromStr>::from_str(a_opt_val.unwrap_or("1"))? * a_sign.val();
                 Ok::<_, ParseIntError>((a, 0))
             },
         ),

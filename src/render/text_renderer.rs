@@ -48,10 +48,7 @@ fn urlencode(s: &str) -> String {
     let mut result = String::new();
     for b in s.as_bytes() {
         match b {
-            b'a' ..= b'z' |
-            b'A' ..= b'Z' |
-            b'0' ..= b'9' |
-            b'_' | b'-' | b'.' | b'~' | b':' | b'/' => {
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_' | b'-' | b'.' | b'~' | b':' | b'/' => {
                 result.push(*b as char);
             }
             _ => {
