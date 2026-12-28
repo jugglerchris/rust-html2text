@@ -13,6 +13,10 @@ Possible log types:
 
 - [fixed] Don't completely ignore anchors containing only whitespace, as the
   whitespace may be important.  (Thanks HiFiveJazz)
+- [fixed] Fix a few panics (large colspan/rowspan, huge nth-child parameters,
+  some invalid CSS) (thanks Zachariah Mithani for report)
+- [security] In some cases the link from an `<a href="...">` element can be
+  sent to the terminal unfiltered (thanks Zachariah Mithani for report)
 
 ### 0.17.4
 
