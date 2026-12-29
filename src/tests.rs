@@ -3632,6 +3632,7 @@ a│b
     );
 }
 
+#[cfg(feature = "css")]
 #[test]
 fn test_aplosec3() {
     test_html_css(
@@ -3641,6 +3642,7 @@ fn test_aplosec3() {
     );
 }
 
+#[cfg(feature = "css")]
 #[test]
 fn test_aplosec4() {
     test_html_css(br#"<style>p[a=</style><p>x</p>"#, "x\n", 10);
