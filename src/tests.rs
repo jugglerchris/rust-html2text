@@ -3598,6 +3598,57 @@ fn test_issue_285_2() {
 }
 
 #[test]
+fn test_pr_301() {
+    test_html(
+        br#"<p>one<a href="https://example.com"> </a>two</p>"#,
+        r"one two
+",
+        10,
+    );
+}
+
+#[test]
+fn test_aplosec1() {
+    // Reported issue: control characters leak into link footnotes
+    test_html(
+        br#"<a href="x&#x1b;]52;c;Y3VybCBldmlsLnNofHNo&#x07;&#x1b;[2J&#x1b;[H">click</a>"#,
+        r"[click][1]
+
+[1]: x%1B%5D52%3Bc%3BY3VybCBldmlsLnNofHNo%07%1B%5B2J%1B%5BH
+",
+        80,
+    );
+}
+
+#[test]
+fn test_aplosec2() {
+    test_html(
+        br#"<table><tr><td colspan=18446744073709551615>a</td><td colspan=2>b</td></tr></table>"#,
+        r#"─┬─
+a│b
+─┴─
+"#,
+        10,
+    );
+}
+
+#[cfg(feature = "css")]
+#[test]
+fn test_aplosec3() {
+    test_html_css(
+        br#"<style>p:nth-child(99999999999){color:red}</style><p>x</p>"#,
+        "x\n",
+        10,
+    );
+}
+
+#[cfg(feature = "css")]
+#[test]
+fn test_aplosec4() {
+    test_html_css(br#"<style>p[a=</style><p>x</p>"#, "x\n", 10);
+}
+
+#[test]
 #[cfg(feature = "xml")]
 fn test_xml1() {
     use crate::config::XmlMode;
