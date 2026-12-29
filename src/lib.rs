@@ -1088,10 +1088,15 @@ impl RenderNode {
             | Ul(ref v)
             | Ol(_, ref v)
             | Header(_, ref v)
-            | Sup(ref v) => if v.is_empty() { EmptyNodeResult::Empty } else { EmptyNodeResult::Other },
+            | Sup(ref v) => {
+                if v.is_empty() {
+                    EmptyNodeResult::Empty
+                } else {
+                    EmptyNodeResult::Other
+                }
+            }
             Break => EmptyNodeResult::Empty,
-            Table(..) |
-            TableRow(..) | TableBody(_) | TableCell(_) => EmptyNodeResult::Other,
+            Table(..) | TableRow(..) | TableBody(_) | TableCell(_) => EmptyNodeResult::Other,
             FragStart(_) => EmptyNodeResult::Other,
         };
         result
@@ -2123,10 +2128,18 @@ fn process_dom_node<T: Write>(
                         cons: if let Some(href) = target {
                             let href: String = href.into();
                             Box::new(move |_, cs: Vec<RenderNode>| {
-                                match cs.iter().map(|c| c.is_shallow_empty()).fold(EmptyNodeResult::Empty, EmptyNodeResult::combine) {
+                                match cs
+                                    .iter()
+                                    .map(|c| c.is_shallow_empty())
+                                    .fold(EmptyNodeResult::Empty, EmptyNodeResult::combine)
+                                {
                                     EmptyNodeResult::Empty => Ok(None),
-                                    EmptyNodeResult::Whitespace => Ok(Some(RenderNode::new_styled(Text(" ".into()), computed))),
-                                    EmptyNodeResult::Other => Ok(Some(RenderNode::new_styled(Link(href, cs), computed)))
+                                    EmptyNodeResult::Whitespace => {
+                                        Ok(Some(RenderNode::new_styled(Text(" ".into()), computed)))
+                                    }
+                                    EmptyNodeResult::Other => {
+                                        Ok(Some(RenderNode::new_styled(Link(href, cs), computed)))
+                                    }
                                 }
                             })
                         } else {

@@ -1,7 +1,7 @@
 //! Parsing for the subset of CSS used in html2text.
 
-use std::{borrow::Cow, ops::Deref, str::FromStr};
 use std::num::ParseIntError;
+use std::{borrow::Cow, ops::Deref, str::FromStr};
 
 use nom::{
     AsChar, IResult, Parser,
@@ -653,7 +653,9 @@ fn parse_ident_like(text: &str) -> IResult<&str, Token<'_>> {
 fn parse_string_token(text: &str) -> IResult<&str, Token<'_>> {
     let mut chars = text.char_indices();
     let mut s = String::new();
-    let end_char = chars.next().unwrap().1;
+    // If chars.next() returns None, use a non-quote character
+    // so that the following test will return an error.
+    let end_char = chars.next().unwrap_or((0, 'x')).1;
     if !(end_char == '"' || end_char == '\'') {
         return fail().parse(text);
     }
@@ -909,8 +911,7 @@ fn parse_nth_child_args(text: &str) -> IResult<&str, SelectorComponent> {
                 digit1,
             ),
             |(a_sign, a_opt_val, _, _, b_sign, b_val)| {
-                let a =
-                    <i32 as FromStr>::from_str(a_opt_val.unwrap_or("1"))? * a_sign.val();
+                let a = <i32 as FromStr>::from_str(a_opt_val.unwrap_or("1"))? * a_sign.val();
                 let b = <i32 as FromStr>::from_str(b_val)? * b_sign.val();
                 Ok::<_, ParseIntError>((a, b))
             },
@@ -919,8 +920,7 @@ fn parse_nth_child_args(text: &str) -> IResult<&str, SelectorComponent> {
         map_res(
             (opt_sign, opt(digit1), tag("n")),
             |(a_sign, a_opt_val, _)| {
-                let a =
-                    <i32 as FromStr>::from_str(a_opt_val.unwrap_or("1"))? * a_sign.val();
+                let a = <i32 as FromStr>::from_str(a_opt_val.unwrap_or("1"))? * a_sign.val();
                 Ok::<_, ParseIntError>((a, 0))
             },
         ),

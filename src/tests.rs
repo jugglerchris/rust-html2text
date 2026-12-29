@@ -3616,7 +3616,8 @@ fn test_aplosec1() {
 
 [1]: x%1B%5D52%3Bc%3BY3VybCBldmlsLnNofHNo%07%1B%5B2J%1B%5BH
 ",
-        80);
+        80,
+    );
 }
 
 #[test]
@@ -3627,15 +3628,24 @@ fn test_aplosec2() {
 a│b
 ─┴─
 "#,
-        10);
+        10,
+    );
 }
 
+#[cfg(feature = "css")]
 #[test]
 fn test_aplosec3() {
     test_html_css(
         br#"<style>p:nth-child(99999999999){color:red}</style><p>x</p>"#,
         "x\n",
-        10);
+        10,
+    );
+}
+
+#[cfg(feature = "css")]
+#[test]
+fn test_aplosec4() {
+    test_html_css(br#"<style>p[a=</style><p>x</p>"#, "x\n", 10);
 }
 
 #[test]
